@@ -1,0 +1,13 @@
+# AAT Policy - Minimal Example
+# Smallest valid policy with just Values layer
+
+policy_id: "policy_minimal_001"
+agent_id: "aat:researcher:minimal"
+
+authorization:
+  values:
+    principles:
+      - no_unauthorized_access
+    inviolable_floors:
+      l0_floor: silent
+      l1_floor: notify

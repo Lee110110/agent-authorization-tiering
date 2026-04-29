@@ -1,0 +1,72 @@
+# AAT Policy - Deployment Agent (Full Example)
+# Demonstrates all six dimensions, three-layer authorization,
+# risk tiering, circuit breaker, and delegation depth control.
+
+policy_id: "policy_deployment_agent_001"
+version: 1
+agent_id: "aat:deployment:a1b2c3d4"
+namespace: deployment
+risk_tier: L3_COMMITMENT
+delegation_depth: 0
+max_delegation_depth: 2
+
+authorization:
+  # Layer 3: VALUES - immutable principles, cannot be overridden
+  values:
+    principles:
+      - no_unauthenticated_deletion
+      - human_review_required_for_payment
+      - privacy_over_convenience
+    inviolable_floors:
+      l0_floor: silent
+      l1_floor: notify
+      l2_floor: confirm
+      l3_floor: confirm
+      l4_floor: confirm_mfa
+
+  # Layer 2: HARD BOUNDS - formal numeric/pattern limits
+  hard:
+    constraints:
+      - dimension: resource
+        resource_pattern: "src/deploy/*"
+      - dimension: scope
+        scope_names: ["read", "write", "execute", "deploy"]
+      - dimension: depth
+        max_depth: 3
+      - dimension: data
+        data_access_level: 3  # AGGREGATE
+      - dimension: time
+        time_window_seconds: 3600
+      - dimension: identity
+        identity_trust_min: L1_EXECUTION
+    confirmation_floors:
+      L0_INFORMATION: silent
+      L1_EXECUTION: notify
+      L2_NEGOTIATION: confirm
+      L3_COMMITMENT: confirm
+    max_risk_tier: L3_COMMITMENT
+
+  # Layer 1: SOFT BOUNDS - semantic constraints with escalation
+  soft:
+    constraints:
+      - dimension: resource
+        resource_pattern: "src/deploy/production/*"
+        conditions:
+          requires_ci_pass: "true"
+          requires_approval: "true"
+      - dimension: data
+        data_access_level: 2  # ANONYMIZED - stricter than hard bound
+    confirm_escalation:
+      L1_EXECUTION: notify
+      L2_NEGOTIATION: confirm
+      L3_COMMITMENT: confirm_mfa
+    description: "Deployment agent with CI gate and approval requirements"
+
+circuit_breaker:
+  yellow_threshold: 5
+  red_threshold: 10
+  revocation_window_seconds: 300
+  periodic_attenuation_seconds: 3600
+
+issued_at: "2026-04-29T00:00:00Z"
+expires_at: "2026-10-29T00:00:00Z"

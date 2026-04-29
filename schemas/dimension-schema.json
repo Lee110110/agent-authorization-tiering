@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aat.dev/schemas/dimension-schema.json",
+  "title": "AAT Dimension Constraint",
+  "description": "Dimension-specific constraint schemas for the six authorization dimensions",
+  "oneOf": [
+    {
+      "title": "Resource Constraint",
+      "type": "object",
+      "required": ["dimension", "resource_pattern"],
+      "properties": {
+        "dimension": {"const": "resource"},
+        "resource_pattern": {"type": "string"},
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    {
+      "title": "Scope Constraint",
+      "type": "object",
+      "required": ["dimension", "scope_names"],
+      "properties": {
+        "dimension": {"const": "scope"},
+        "scope_names": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    {
+      "title": "Depth Constraint",
+      "type": "object",
+      "required": ["dimension", "max_depth"],
+      "properties": {
+        "dimension": {"const": "depth"},
+        "max_depth": {"type": "integer", "minimum": 0},
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    {
+      "title": "Data Constraint",
+      "type": "object",
+      "required": ["dimension", "data_access_level"],
+      "properties": {
+        "dimension": {"const": "data"},
+        "data_access_level": {"type": "integer", "enum": [0, 1, 2, 3, 4, 5]},
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    {
+      "title": "Time Constraint",
+      "type": "object",
+      "required": ["dimension", "time_window_seconds"],
+      "properties": {
+        "dimension": {"const": "time"},
+        "time_window_seconds": {"type": "integer", "minimum": 0},
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    {
+      "title": "Identity Constraint",
+      "type": "object",
+      "required": ["dimension", "identity_trust_min"],
+      "properties": {
+        "dimension": {"const": "identity"},
+        "identity_trust_min": {
+          "type": "string",
+          "enum": ["L0_INFORMATION", "L1_EXECUTION", "L2_NEGOTIATION", "L3_COMMITMENT", "L4_IDENTITY"]
+        },
+        "conditions": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    }
+  ]
+}

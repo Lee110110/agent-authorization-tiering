@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aat.dev/schemas/policy-schema.json",
+  "title": "AAT Policy Document",
+  "description": "Authorization tiering policy for AI agents",
+  "type": "object",
+  "required": ["policy_id", "agent_id", "authorization"],
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "description": "Unique identifier for this policy"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "agent_id": {
+      "type": "string",
+      "description": "Agent identifier this policy applies to"
+    },
+    "namespace": {
+      "type": "string",
+      "default": "default"
+    },
+    "risk_tier": {
+      "$ref": "#/$defs/RiskTier"
+    },
+    "delegation_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "max_delegation_depth": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "authorization": {
+      "$ref": "#/$defs/AuthorizationProfile"
+    },
+    "circuit_breaker": {
+      "$ref": "#/$defs/CircuitBreakerConfig"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "signature": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "$defs": {
+    "RiskTier": {
+      "type": "string",
+      "enum": [
+        "L0_INFORMATION",
+        "L1_EXECUTION",
+        "L2_NEGOTIATION",
+        "L3_COMMITMENT",
+        "L4_IDENTITY"
+      ]
+    },
+    "ConfirmationLevel": {
+      "type": "string",
+      "enum": ["silent", "notify", "confirm", "confirm_mfa"]
+    },
+    "AuthDimension": {
+      "type": "string",
+      "enum": ["resource", "scope", "depth", "data", "time", "identity"]
+    },
+    "DataAccessLevel": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3, 4, 5]
+    },
+    "DimensionConstraint": {
+      "type": "object",
+      "required": ["dimension"],
+      "properties": {
+        "dimension": {
+          "$ref": "#/$defs/AuthDimension"
+        },
+        "resource_pattern": {
+          "type": "string"
+        },
+        "scope_names": {
+          "type": "array",
+          "items": {"type": "string"},
+          "uniqueItems": true
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "data_access_level": {
+          "$ref": "#/$defs/DataAccessLevel"
+        },
+        "time_window_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "identity_trust_min": {
+          "$ref": "#/$defs/RiskTier"
+        },
+        "conditions": {
+          "type": "object",
+          "additionalProperties": {"type": "string"}
+        }
+      }
+    },
+    "ConfirmationGradient": {
+      "type": "object",
+      "properties": {
+        "l0_floor": {"$ref": "#/$defs/ConfirmationLevel", "default": "silent"},
+        "l1_floor": {"$ref": "#/$defs/ConfirmationLevel", "default": "notify"},
+        "l2_floor": {"$ref": "#/$defs/ConfirmationLevel", "default": "confirm"},
+        "l3_floor": {"$ref": "#/$defs/ConfirmationLevel", "default": "confirm"},
+        "l4_floor": {"$ref": "#/$defs/ConfirmationLevel", "default": "confirm_mfa"}
+      }
+    },
+    "ValuesConstraint": {
+      "type": "object",
+      "required": ["principles", "inviolable_floors"],
+      "properties": {
+        "principles": {
+          "type": "array",
+          "items": {"type": "string"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "inviolable_floors": {
+          "$ref": "#/$defs/ConfirmationGradient"
+        }
+      }
+    },
+    "HardBound": {
+      "type": "object",
+      "properties": {
+        "constraints": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/DimensionConstraint"}
+        },
+        "confirmation_floors": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/ConfirmationLevel"}
+        },
+        "max_risk_tier": {
+          "$ref": "#/$defs/RiskTier"
+        }
+      }
+    },
+    "SoftBound": {
+      "type": "object",
+      "properties": {
+        "constraints": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/DimensionConstraint"}
+        },
+        "confirm_escalation": {
+          "type": "object",
+          "additionalProperties": {"$ref": "#/$defs/ConfirmationLevel"}
+        },
+        "description": {
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "AuthorizationProfile": {
+      "type": "object",
+      "required": ["values"],
+      "properties": {
+        "values": {"$ref": "#/$defs/ValuesConstraint"},
+        "hard": {"$ref": "#/$defs/HardBound"},
+        "soft": {"$ref": "#/$defs/SoftBound"}
+      }
+    },
+    "CircuitBreakerConfig": {
+      "type": "object",
+      "properties": {
+        "yellow_threshold": {"type": "integer", "minimum": 1, "default": 5},
+        "red_threshold": {"type": "integer", "minimum": 1, "default": 10},
+        "revocation_window_seconds": {"type": "integer", "minimum": 0, "default": 300},
+        "periodic_attenuation_seconds": {"type": "integer", "minimum": 0, "default": 3600}
+      }
+    }
+  }
+}
